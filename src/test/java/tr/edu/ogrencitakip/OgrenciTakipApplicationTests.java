@@ -37,7 +37,6 @@ class OgrenciTakipApplicationTests {
     void ogrenciEklenebilirVeListelenebilir() {
         ResponseEntity<JsonNode> ekleme = restTemplate.postForEntity(
                 "/api/ogrenciler", ogrenci("Ayşe Yılmaz", "2026001", 85.5), JsonNode.class);
-
         assertThat(ekleme.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(ekleme.getBody().path("ogrenciNo").asText()).isEqualTo("2026001");
 
@@ -52,14 +51,12 @@ class OgrenciTakipApplicationTests {
         JsonNode kayit = restTemplate.postForObject(
                 "/api/ogrenciler", ogrenci("Ayşe Yılmaz", "2026001", 85.5), JsonNode.class);
         long id = kayit.path("id").asLong();
-
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(
                 ogrenci("Ayşe Yılmaz", "2026001", 92.0), headers);
         ResponseEntity<JsonNode> sonuc = restTemplate.exchange(
                 "/api/ogrenciler/" + id, HttpMethod.PUT, request, JsonNode.class);
-
         assertThat(sonuc.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(sonuc.getBody().path("notOrtalamasi").asDouble()).isEqualTo(92.0);
     }
@@ -69,10 +66,8 @@ class OgrenciTakipApplicationTests {
         JsonNode kayit = restTemplate.postForObject(
                 "/api/ogrenciler", ogrenci("Ayşe Yılmaz", "2026001", 85.5), JsonNode.class);
         long id = kayit.path("id").asLong();
-
         ResponseEntity<Void> silme = restTemplate.exchange(
                 "/api/ogrenciler/" + id, HttpMethod.DELETE, HttpEntity.EMPTY, Void.class);
-
         assertThat(silme.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(restTemplate.getForObject("/api/ogrenciler", JsonNode.class)).isEmpty();
     }
@@ -83,7 +78,6 @@ class OgrenciTakipApplicationTests {
                 ogrenci("Ayşe Yılmaz", "2026001", 85.5), JsonNode.class);
         ResponseEntity<JsonNode> ikinci = restTemplate.postForEntity(
                 "/api/ogrenciler", ogrenci("Mehmet Demir", "2026001", 70.0), JsonNode.class);
-
         assertThat(ikinci.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(ikinci.getBody().path("hata").asText()).contains("zaten kayitli");
     }
@@ -92,9 +86,16 @@ class OgrenciTakipApplicationTests {
     void yuzunUzerindekiNotDegeriReddedilir() {
         ResponseEntity<JsonNode> sonuc = restTemplate.postForEntity(
                 "/api/ogrenciler", ogrenci("Ayşe Yılmaz", "2026002", 101.0), JsonNode.class);
-
         assertThat(sonuc.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(sonuc.getBody().has("hata")).isTrue();
+    }
+
+    @Test
+    void bulunamayanOgrenciIcinNotFoundDoner() {
+        ResponseEntity<JsonNode> sonuc = restTemplate.getForEntity(
+                "/api/ogrenciler/999999", JsonNode.class);
+        assertThat(sonuc.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(sonuc.getBody().path("hata").asText()).contains("bulunamadi");
     }
 
     private Map<String, Object> ogrenci(String adSoyad, String ogrenciNo, double notOrtalamasi) {

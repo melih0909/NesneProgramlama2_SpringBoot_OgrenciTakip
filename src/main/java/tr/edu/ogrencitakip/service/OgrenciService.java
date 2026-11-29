@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tr.edu.ogrencitakip.model.Ogrenci;
 import tr.edu.ogrencitakip.repository.OgrenciRepository;
+import tr.edu.ogrencitakip.exception.KayitBulunamadiException;
 
 import java.util.List;
 
@@ -24,7 +25,7 @@ public class OgrenciService {
     @Transactional(readOnly = true)
     public Ogrenci ogrenciBul(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Ogrenci bulunamadi. ID: " + id));
+                .orElseThrow(() -> new KayitBulunamadiException("Ogrenci bulunamadi. ID: " + id));
     }
 
     public Ogrenci ogrenciEkle(Ogrenci ogrenci) {
