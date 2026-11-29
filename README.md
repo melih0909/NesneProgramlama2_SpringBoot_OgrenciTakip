@@ -1,5 +1,7 @@
 # Öğrenci Kayıt ve Not Takip Sistemi
 
+**Herkese açık GitHub deposu:** https://github.com/melih0909/NesneProgramlama2_SpringBoot_OgrenciTakip
+
 **Ders:** Nesne Programlama II  
 **Öğrenci:** Melih BABUR  
 **Öğrenci No:** 20222425005  
