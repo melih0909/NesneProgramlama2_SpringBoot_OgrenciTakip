@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Öğrenci Takip Sistemi</title>
+<style>
+:root{--navy:#172554;--blue:#3157a4;--bg:#f3f6fb;--ink:#182235;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(110deg,#172554,#3157a4);color:white;padding:28px max(5vw,22px)}
+header h1{margin:0 0 7px;font-size:25px}header p{margin:0;color:#dbeafe}
+main{max-width:1120px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:340px 1fr;gap:20px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:22px;box-shadow:0 5px 20px #1725540b}
+h2{font-size:18px;margin:0 0 18px}.field{margin-bottom:13px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px;color:#475569}
+input{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px}
+button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8eef9;color:#23427f}button.danger{background:#b42318;padding:7px 10px}button.small{padding:7px 10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.stats{display:flex;gap:12px;margin-bottom:16px}.stat{background:#f7f9fd;border:1px solid var(--line);padding:12px 15px;border-radius:9px;flex:1}.stat b{display:block;font-size:22px;color:var(--navy)}.stat span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line)}th{color:#64748b;background:#f8fafc;font-size:12px}
+#message{font-size:13px;min-height:18px;margin-top:12px;color:#166534}.empty{text-align:center;color:#64748b;padding:28px}
+@media(max-width:800px){main{grid-template-columns:1fr}.panel{overflow:auto}}
+</style>
+</head>
+<body>
+<header><h1>Öğrenci Kayıt ve Not Takip Sistemi</h1><p>Öğrenci bilgilerini ve not ortalamalarını tek ekrandan yönetin.</p></header>
+<main>
+<section class="panel">
+<h2 id="formTitle">Yeni Öğrenci Ekle</h2>
+<form id="studentForm">
+<input type="hidden" id="id">
+<div class="field"><label for="adSoyad">Ad Soyad</label><input id="adSoyad" required maxlength="100" placeholder="Örn. Ayşe Yılmaz"></div>
+<div class="field"><label for="ogrenciNo">Öğrenci Numarası</label><input id="ogrenciNo" required maxlength="20" placeholder="Örn. 2026001"></div>
+<div class="field"><label for="bolum">Bölüm</label><input id="bolum" required maxlength="100" placeholder="Örn. Bilgisayar Programcılığı"></div>
+<div class="field"><label for="notOrtalamasi">Not (0-100)</label><input id="notOrtalamasi" type="number" min="0" max="100" step="0.01" required placeholder="Örn. 85"></div>
+<div class="actions"><button type="submit" id="saveBtn">Kaydet</button><button type="button" class="secondary" onclick="formuTemizle()">Temizle</button></div>
+</form><div id="message"></div>
+</section>
+<section class="panel">
+<h2>Kayıtlı Öğrenciler</h2>
+<div class="stats"><div class="stat"><b id="total">0</b><span>Toplam öğrenci</span></div><div class="stat"><b id="average">0</b><span>Genel not ortalaması</span></div></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Ad Soyad</th><th>Öğrenci No</th><th>Bölüm</th><th>Not</th><th>İşlem</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="empty">Kayıtlar yükleniyor...</td></tr></tbody></table></div>
+</section>
+</main>
+<script>
+const api='/api/ogrenciler';
+const $=id=>document.getElementById(id);
+async function istek(url,options={}){const r=await fetch(url,{headers:{'Content-Type':'application/json'},...options});if(!r.ok){let d={};try{d=await r.json()}catch(e){}throw new Error(d.hata||'İşlem tamamlanamadı. HTTP '+r.status)}return r.status===204?null:r.json()}
+async function listele(){try{const data=await istek(api);$('total').textContent=data.length;$('average').textContent=data.length?(data.reduce((s,x)=>s+Number(x.notOrtalamasi),0)/data.length).toFixed(2):'0';$('rows').innerHTML='';if(!data.length){$('rows').innerHTML='<tr><td colspan="5" class="empty">Henüz öğrenci kaydı yok.</td></tr>';return}
+data.forEach(o=>{const tr=document.createElement('tr');[o.adSoyad,o.ogrenciNo,o.bolum,Number(o.notOrtalamasi).toFixed(2)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});const td=document.createElement('td');const edit=document.createElement('button');edit.className='small secondary';edit.textContent='Düzenle';edit.onclick=()=>duzenle(o);const del=document.createElement('button');del.className='small danger';del.textContent='Sil';del.style.marginLeft='5px';del.onclick=()=>sil(o.id);td.append(edit,del);tr.appendChild(td);$('rows').appendChild(tr)})}catch(e){mesaj(e.message,true)}}
+function mesaj(t,hata=false){$('message').textContent=t;$('message').style.color=hata?'#b42318':'#166534'}
+function formuTemizle(){$('studentForm').reset();$('id').value='';$('formTitle').textContent='Yeni Öğrenci Ekle';$('saveBtn').textContent='Kaydet';mesaj('')}
+function duzenle(o){$('id').value=o.id;$('adSoyad').value=o.adSoyad;$('ogrenciNo').value=o.ogrenciNo;$('bolum').value=o.bolum;$('notOrtalamasi').value=o.notOrtalamasi;$('formTitle').textContent='Öğrenci Bilgilerini Güncelle';$('saveBtn').textContent='Güncelle';window.scrollTo({top:0,behavior:'smooth'})}
+$('studentForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('id').value;const body={adSoyad:$('adSoyad').value.trim(),ogrenciNo:$('ogrenciNo').value.trim(),bolum:$('bolum').value.trim(),notOrtalamasi:Number($('notOrtalamasi').value)};try{await istek(id?api+'/'+id:api,{method:id?'PUT':'POST',body:JSON.stringify(body)});mesaj(id?'Öğrenci güncellendi.':'Öğrenci eklendi.');formuTemizle();listele()}catch(err){mesaj(err.message,true)}});
+async function sil(id){if(!confirm('Bu öğrenci kaydını silmek istiyor musunuz?'))return;try{await istek(api+'/'+id,{method:'DELETE'});mesaj('Öğrenci silindi.');listele()}catch(e){mesaj(e.message,true)}}
+listele();
+</script>
+</body>
+</html>
